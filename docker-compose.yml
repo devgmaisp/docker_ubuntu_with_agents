@@ -1,0 +1,106 @@
+services:
+  git-agent-ubuntu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SSH_USER: ${SSH_USER:-agent}
+        SSH_PASSWORD: ${SSH_PASSWORD:-agent123}
+        SSH_PORT: 9922
+    image: git-agent-ubuntu:latest
+    container_name: git-agent-ubuntu
+    hostname: git-agent
+    restart: unless-stopped
+
+    # Portas não colidentes (evita conflitos com serviços comuns)
+    ports:
+      - "9922:9922"   # SSH (não-padrão 22)
+      - "9090:9090"   # OpenCode Copilot / API local
+      - "9091:9091"   # Hermes / serviços auxiliares
+      - "41233:41233" # Monitor web interno
+
+    # Volume destacável (external) para persistência
+    volumes:
+      - git_agent_data:/opt/agents
+      - git_agent_ssh:/home/agent/.ssh
+      - git_agent_logs:/var/log
+
+    # Rede dedicada isolada
+    networks:
+      - git-agent-network
+
+    # Capacidades necessarias para ZeroTier (VPN/TUN)
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+
+    # Devices para TUN (VPN)
+    devices:
+      - /dev/net/tun
+
+    # Privilegios necessarios para ZeroTier e network management
+    privileged: false
+
+    # Variáveis de ambiente para agentes (valores vêm do .env)
+    environment:
+      - TZ=${TZ:-UTC}
+      - NODE_ENV=${NODE_ENV:-production}
+      - AGENT_HOME=/opt/agents
+      - SSH_PORT=9922
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OPENCODE_TOKEN=${OPENCODE_TOKEN}
+      - HERMES_API_KEY=${HERMES_API_KEY}
+      - HERMES_API_URL=${HERMES_API_URL}
+      - GIT_USER_NAME=${GIT_USER_NAME}
+      - GIT_USER_EMAIL=${GIT_USER_EMAIL}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITLAB_TOKEN=${GITLAB_TOKEN}
+      - ZEROTIER_NETWORK_ID=${ZEROTIER_NETWORK_ID}
+      - VOLUME_MAX_SIZE=${VOLUME_MAX_SIZE:-10}
+      - AGENT_WORKSPACE=${AGENT_WORKSPACE:-/opt/agents}
+      - HERMES_WORKSPACE=${HERMES_WORKSPACE:-/opt/agents}
+      - HERMES_MODEL=${HERMES_MODEL:-claude}
+      - OPENCODE_WORKSPACE=${OPENCODE_WORKSPACE:-/opt/agents}
+      - OPENCODE_MODEL=${OPENCODE_MODEL:-gpt-4}
+      - OPENCODE_AUTO_COMMIT=${OPENCODE_AUTO_COMMIT:-true}
+
+    # Limites de memoria e CPU (configuraveis via .env)
+    deploy:
+      resources:
+        limits:
+          memory: ${CONTAINER_MEMORY_LIMIT:-4g}
+          cpus: ${CONTAINER_CPU_LIMIT:-4.0}
+        reservations:
+          memory: ${CONTAINER_MEMORY_RESERVATION:-2g}
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo 'test' > /dev/tcp/localhost/9922"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# Volume external (destacável) - deve ser criado manualmente antes:
+# docker volume create git_agent_data
+# docker volume create git_agent_ssh
+# docker volume create git_agent_logs
+volumes:
+  git_agent_data:
+    external: true
+  git_agent_ssh:
+    external: true
+  git_agent_logs:
+    external: true
+
+# Rede dedicada bridge com range IP não colidente
+networks:
+  git-agent-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
+          gateway: 172.28.5.1

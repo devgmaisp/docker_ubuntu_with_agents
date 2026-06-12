@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemoryDoc - Git Agent Ubuntu Container</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --bg-2: #161b22;
+            --text: #c9d1d9;
+            --heading: #58a6ff;
+            --code: #ff7b72;
+            --border: #30363d;
+            --accent: #238636;
+            --warn: #f0883e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        h1, h2, h3 {
+            color: var(--heading);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+        h1 { font-size: 2rem; margin-top: 0; }
+        h2 { font-size: 1.5rem; margin-top: 2rem; }
+        h3 { font-size: 1.2rem; margin-top: 1.5rem; }
+        code, pre {
+            background: var(--bg-2);
+            color: var(--code);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            padding: 1rem;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 0.6rem;
+            text-align: left;
+        }
+        th {
+            background: var(--bg-2);
+            color: var(--heading);
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 0.3rem;
+        }
+        .badge-green { background: var(--accent); color: white; }
+        .badge-orange { background: var(--warn); color: black; }
+        .badge-blue { background: var(--heading); color: white; }
+        .file-block {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+        .file-header {
+            background: var(--border);
+            padding: 0.5rem 1rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-content {
+            padding: 1rem;
+            overflow-x: auto;
+        }
+        .file-content pre {
+            margin: 0;
+            background: transparent;
+            border: none;
+        }
+        .warning {
+            background: rgba(240, 136, 62, 0.1);
+            border-left: 4px solid var(--warn);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: rgba(35, 134, 54, 0.1);
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 4px;
+        }
+        ul, ol { margin: 0.5rem 0; padding-left: 1.5rem; }
+        li { margin: 0.3rem 0; }
+        a { color: var(--heading); }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+        .toc {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        .toc ul { list-style: none; padding: 0; }
+        .toc li { margin: 0.4rem 0; }
+        .toc a { text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h1>MemoryDoc <span class="badge badge-green">v1.0</span></h1>
+<p><strong>Projeto:</strong> Git Agent Ubuntu Container<br>
+<strong>Data:</strong> 11 de Junho de 2026<br>
+<strong>Autor:</strong> OpenCode (AI Agent)<br>
+<strong>Objetivo:</strong> Criar um ambiente Docker leve baseado em Ubuntu Server para executar agentes Git (OpenCode Copilot e Hermes), com SSH configurado em porta não-padrão, volumes persistentes destacáveis e rede isolada.</p>
+
+<hr>
+
+<div class="toc">
+    <h3>Sumário</h3>
+    <ul>
+        <li><a href="#1-contexto">1. Contexto e Requisitos</a></li>
+        <li><a href="#2-arquitetura">2. Arquitetura da Solução</a></li>
+        <li><a href="#3-arquivos">3. Arquivos Criados</a></li>
+        <li><a href="#4-dockerfile">4. Detalhamento - Dockerfile</a></li>
+        <li><a href="#5-compose">5. Detalhamento - docker-compose.yml</a></li>
+        <li><a href="#6-env">6. Detalhamento - .env.example</a></li>
+        <li><a href="#7-entrypoint">7. Detalhamento - entrypoint.sh</a></li>
+        <li><a href="#8-portas">8. Portas e Rede</a></li>
+        <li><a href="#9-volumes">9. Volumes Persistentes</a></li>
+        <li><a href="#10-chaves">10. Chaves de API e Segredos</a></li>
+        <li><a href="#11-instalacao">11. Guia de Instalação</a></li>
+        <li><a href="#12-uso">12. Guia de Uso</a></li>
+        <li><a href="#13-seguranca">13. Notas de Segurança</a></li>
+        <li><a href="#14-historico">14. Histórico de Alterações</a></li>
+    </ul>
+</div>
+
+<hr>
+
+<h2 id="1-contexto">1. Contexto e Requisitos</h2>
+
+<p>O usuário solicitou a criação de um ambiente Docker para rodar <strong>agentes Git</strong> utilizando <strong>OpenCode Copilot</strong> e <strong>Hermes</strong>. Os requisitos específicos foram:</p>
+
+<ul>
+    <li><span class="badge badge-green">OK</span> Sistema operacional: Ubuntu Server (leve)</li>
+    <li><span class="badge badge-green">OK</span> SSH configurado para acesso remoto</li>
+    <li><span class="badge badge-green">OK</span> Porta SSH fora do padrão (não aleatória) para evitar conflitos</li>
+    <li><span class="badge badge-green">OK</span> Volume destacável (persistentes, independentes do container)</li>
+    <li><span class="badge badge-green">OK</span> Rede configurada para fácil acesso em portas não colidentes</li>
+    <li><span class="badge badge-green">OK</span> Suporte a chaves de API via variáveis de ambiente</li>
+    <li><span class="badge badge-green">OK</span> Documentação completa (este arquivo)</li>
+</ul>
+
+<div class="warning">
+    <strong>Importante:</strong> As chaves de API nunca devem ser commitadas em repositórios Git. Sempre use o arquivo <code>.env</code> (adicionado ao <code>.gitignore</code>) para armazenar segredos.
+</div>
+
+<hr>
+
+<h2 id="2-arquitetura">2. Arquitetura da Solução</h2>
+
+<pre>
+┌─────────────────────────────────────────┐
+│  Host (Windows/Linux/Mac)               │
+│  Portas: 9922, 9090, 9091               │
+└──────────────────┬──────────────────────┘
+                   │ Docker Bridge
+                   │ Network: 172.28.5.0/24
+┌──────────────────▼──────────────────────┐
+│  Container: git-agent-ubuntu              │
+│  Base: ubuntu:24.04                     │
+│                                           │
+│  ┌─────────────┐  ┌─────────────────────┐ │
+│  │ SSH (9922)  │  │ OpenCode Copilot    │ │
+│  │             │  │ Porta 9090          │ │
+│  └─────────────┘  └─────────────────────┘ │
+│                                           │
+│  ┌─────────────┐  ┌─────────────────────┐ │
+│  │ Git + Node  │  │ Hermes              │ │
+│  │ Python3     │  │ Porta 9091          │ │
+│  └─────────────┘  └─────────────────────┘ │
+│                                           │
+│  Volumes:                                 │
+│  • /opt/agents  (git_agent_data)          │
+│  • /home/agent/.ssh (git_agent_ssh)       │
+│  • /var/log     (git_agent_logs)          │
+└─────────────────────────────────────────┘
+</pre>
+
+<hr>
+
+<h2 id="3-arquivos">3. Arquivos Criados</h2>
+
+<table>
+    <tr>
+        <th>Arquivo</th>
+        <th>Função</th>
+        <th>Status</th>
+    </tr>
+    <tr>
+        <td><code>Dockerfile</code></td>
+        <td>Define a imagem base, instala dependências e configura SSH</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>docker-compose.yml</code></td>
+        <td>Orchestra o container, portas, volumes, rede e variáveis de ambiente</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>entrypoint.sh</code></td>
+        <td>Script de inicialização que sobe o SSH e mantém o container vivo</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>.env.example</code></td>
+        <td>Template de todas as variáveis de ambiente (segredos, portas, configurações)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>memorydoc.html</code></td>
+        <td>Documentação completa do projeto (este arquivo)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>agent.bat</code></td>
+        <td>Menu interativo para Windows (CMD/PowerShell)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>agent.sh</code></td>
+        <td>Menu interativo para Git Bash (MSYS2)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>start-docker.bat</code></td>
+        <td>Inicializador automático para Windows (CMD/PowerShell)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>start-docker.sh</code></td>
+        <td>Inicializador automático para Git Bash (MSYS2)</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+    <tr>
+        <td><code>.gitignore</code></td>
+        <td>Protege o .env e segredos contra commit acidental</td>
+        <td><span class="badge badge-green">Criado</span></td>
+    </tr>
+</table>
+
+<hr>
+
+<h2 id="4-dockerfile">4. Detalhamento - Dockerfile</h2>
+
+<p>Base: <code>ubuntu:24.04</code> (imagem oficial, leve e LTS).</p>
+
+<h3>4.1. Dependências instaladas</h3>
+<table>
+    <tr><th>Pacote</th><th>Função</th></tr>
+    <tr><td><code>openssh-server</code></td><td>Servidor SSH para acesso remoto</td></tr>
+    <tr><td><code>git</code></td><td>Controle de versão</td></tr>
+    <tr><td><code>curl</code></td><td>Download de ferramentas/scripts</td></tr>
+    <tr><td><code>ca-certificates</code></td><td>Certificados SSL para requisições HTTPS</td></tr>
+    <tr><td><code>nano</code></td><td>Editor de texto simples</td></tr>
+    <tr><td><code>sudo</code></td><td>Permissões elevadas para o usuário agent</td></tr>
+    <tr><td><code>python3</code> + <code>pip</code> + <code>venv</code></td><td>Ambiente Python para agentes Hermes/Python</td></tr>
+    <tr><td><code>nodejs (v24)</code> + <code>npm</code></td><td>Runtime Node.js 24 via NodeSource (para OpenCode Copilot)</td></tr>
+    <tr><td><code>zerotier-one</code></td><td>VPN P2P para acesso remoto seguro (via install.zerotier.com)</td></tr>
+    <tr><td><code>iproute2</code> + <code>iptables</code> + <code>net-tools</code></td><td>Ferramentas de rede para VPN funcionar</td></tr>
+    <tr><td><code>hermes</code></td><td>Agente Git AI da Nous Research (via hermes-agent.nousresearch.com)</td></tr>
+    <tr><td><code>opencode-ai</code></td><td>Copilot AI via npm (npm i -g opencode-ai)</td></tr>
+</table>
+
+<h3>4.2. Configurações SSH aplicadas</h3>
+<ul>
+    <li><strong>Porta:</strong> 9922 (alterada de 22 para evitar conflitos)</li>
+    <li><strong>RootLogin:</strong> Desabilitado (<code>no</code>)</li>
+    <li><strong>PasswordAuthentication:</strong> Habilitado inicialmente (recomenda-se migrar para chave pública)</li>
+    <li><strong>PubkeyAuthentication:</strong> Habilitado</li>
+    <li><strong>AllowAgentForwarding:</strong> Habilitado</li>
+    <li><strong>ClientAliveInterval / CountMax:</strong> Keep-alive para sessões persistentes</li>
+    <li><strong>AllowUsers:</strong> Restrito ao usuário <code>agent</code></li>
+</ul>
+
+<h3>4.3. Usuário criado</h3>
+<ul>
+    <li><strong>Nome:</strong> <code>agent</code></li>
+    <li><strong>Shell:</strong> <code>/bin/bash</code></li>
+    <li><strong>Grupo secundário:</strong> <code>sudo</code></li>
+    <li><strong>Home:</strong> <code>/home/agent</code></li>
+    <li><strong>Diretório de trabalho:</strong> <code>/opt/agents</code></li>
+</ul>
+
+<div class="file-block">
+    <div class="file-header">
+        <span>Dockerfile</span>
+        <span class="badge badge-green">Produção</span>
+    </div>
+    <div class="file-content">
+        <pre><code>FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=UTC
+
+ARG SSH_USER=agent
+ARG SSH_PORT=9922
+ARG SSH_PASSWORD=agent123
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-server \
+    git \
+    curl \
+    ca-certificates \
+    nano \
+    sudo \
+    python3 \
+    python3-pip \
+    python3-venv \
+    nodejs \
+    npm \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+RUN mkdir -p /var/run/sshd && \
+    sed -i 's/#Port 22/Port 9922/' /etc/ssh/sshd_config && \
+    sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin no/' /etc/ssh/sshd_config && \
+    sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config && \
+    sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication yes/' /etc/ssh/sshd_config && \
+    sed -i 's/#AllowAgentForwarding yes/AllowAgentForwarding yes/' /etc/ssh/sshd_config && \
+    echo "AllowUsers ${SSH_USER}" >> /etc/ssh/sshd_config && \
+    echo "ClientAliveInterval 60" >> /etc/ssh/sshd_config && \
+    echo "ClientAliveCountMax 3" >> /etc/ssh/sshd_config
+
+RUN useradd -m -s /bin/bash -G sudo ${SSH_USER} && \
+    echo "${SSH_USER}:${SSH_PASSWORD}" | chpasswd && \
+    mkdir -p /home/${SSH_USER}/.ssh && \
+    chmod 700 /home/${SSH_USER}/.ssh && \
+    chown -R ${SSH_USER}:${SSH_USER} /home/${SSH_USER}/.ssh
+
+RUN mkdir -p /opt/agents && \
+    chown -R ${SSH_USER}:${SSH_USER} /opt/agents
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 9922 9090 9091
+
+WORKDIR /opt/agents
+
+ENTRYPOINT ["/entrypoint.sh"]</code></pre>
+    </div>
+</div>
+
+<hr>
+
+<h2 id="5-compose">5. Detalhamento - docker-compose.yml</h2>
+
+<p>Utiliza a sintaxe moderna do Compose (sem a chave <code>version</code> obsoleta).</p>
+
+<h3>5.1. Características principais</h3>
+<ul>
+    <li><strong>Build args:</strong> SSH_USER, SSH_PASSWORD e SSH_PORT são passados durante o build</li>
+    <li><strong>Restart policy:</strong> <code>unless-stopped</code> (reinicia automaticamente, exceto se parado manualmente)</li>
+    <li><strong>Healthcheck:</strong> Verifica se a porta SSH (9922) responde a cada 30 segundos</li>
+    <li><strong>Hostname:</strong> <code>git-agent</code> (facilita identificação na rede)</li>
+</ul>
+
+<h3>5.2. Variáveis de ambiente injetadas</h3>
+<p>Todas as variáveis do <code>.env</code> são passadas para o container:</p>
+<table>
+    <tr><th>Variável</th><th>Descrição</th></tr>
+    <tr><td><code>OPENAI_API_KEY</code></td><td>Chave da OpenAI para LLM</td></tr>
+    <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Chave da Anthropic (Claude)</td></tr>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>Chave do Google Gemini</td></tr>
+    <tr><td><code>OLLAMA_BASE_URL</code></td><td>URL local do Ollama (ex: <code>host.docker.internal:11434</code>)</td></tr>
+    <tr><td><code>OPENCODE_TOKEN</code></td><td>Token específico do OpenCode Copilot</td></tr>
+    <tr><td><code>HERMES_API_KEY</code></td><td>Chave de API do Hermes</td></tr>
+    <tr><td><code>HERMES_API_URL</code></td><td>Endpoint base da API Hermes</td></tr>
+    <tr><td><code>GITHUB_TOKEN</code></td><td>Token de acesso pessoal do GitHub</td></tr>
+    <tr><td><code>GITLAB_TOKEN</code></td><td>Token de acesso pessoal do GitLab</td></tr>
+    <tr><td><code>GIT_USER_NAME</code> / <code>EMAIL</code></td><td>Configuração global do Git</td></tr>
+</table>
+
+<div class="file-block">
+    <div class="file-header">
+        <span>docker-compose.yml</span>
+        <span class="badge badge-green">Produção</span>
+    </div>
+    <div class="file-content">
+        <pre><code>services:
+  git-agent-ubuntu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SSH_USER: ${SSH_USER:-agent}
+        SSH_PASSWORD: ${SSH_PASSWORD:-agent123}
+        SSH_PORT: 9922
+    image: git-agent-ubuntu:latest
+    container_name: git-agent-ubuntu
+    hostname: git-agent
+    restart: unless-stopped
+
+    ports:
+      - "9922:9922"
+      - "9090:9090"
+      - "9091:9091"
+
+    volumes:
+      - git_agent_data:/opt/agents
+      - git_agent_ssh:/home/agent/.ssh
+      - git_agent_logs:/var/log
+
+    networks:
+      - git-agent-network
+
+    environment:
+      - TZ=${TZ:-UTC}
+      - NODE_ENV=${NODE_ENV:-production}
+      - AGENT_HOME=/opt/agents
+      - SSH_PORT=9922
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OPENCODE_TOKEN=${OPENCODE_TOKEN}
+      - HERMES_API_KEY=${HERMES_API_KEY}
+      - HERMES_API_URL=${HERMES_API_URL}
+      - GIT_USER_NAME=${GIT_USER_NAME}
+      - GIT_USER_EMAIL=${GIT_USER_EMAIL}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITLAB_TOKEN=${GITLAB_TOKEN}
+
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo 'test' > /dev/tcp/localhost/9922"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  git_agent_data:
+    external: true
+  git_agent_ssh:
+    external: true
+  git_agent_logs:
+    external: true
+
+networks:
+  git-agent-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
+          gateway: 172.28.5.1</code></pre>
+    </div>
+</div>
+
+<hr>
+
+<h2 id="6-env">6. Detalhamento - .env.example</h2>
+
+<p>Template completo com todas as variáveis necessárias. O usuário deve copiar este arquivo para <code>.env</code> e preencher os valores reais.</p>
+
+<div class="file-block">
+    <div class="file-header">
+        <span>.env.example</span>
+        <span class="badge badge-orange">Template</span>
+    </div>
+    <div class="file-content">
+        <pre><code># ============================================================
+# ENVIRONMENT CONFIG - Git Agent Ubuntu Container
+# ============================================================
+
+# -----------------------------------------------------------
+# 1. SSH CONFIGURATION
+# -----------------------------------------------------------
+SSH_USER=agent
+SSH_PASSWORD=agent123
+
+# Portas expostas no host (evite conflitos com outros serviços)
+HOST_SSH_PORT=9922
+HOST_API_PORT=9090
+HOST_HERMES_PORT=9091
+
+# -----------------------------------------------------------
+# 2. OPENAI / LLM PROVIDER KEYS
+# -----------------------------------------------------------
+OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GEMINI_API_KEY=AIzaSyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+OLLAMA_BASE_URL=http://host.docker.internal:11434
+
+# -----------------------------------------------------------
+# 3. AGENT-SPECIFIC KEYS
+# -----------------------------------------------------------
+OPENCODE_TOKEN=opencode_tok_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+HERMES_API_KEY=hermes_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+HERMES_API_URL=https://api.hermes.example.com/v1
+
+# -----------------------------------------------------------
+# 4. GIT CONFIGURATION
+# -----------------------------------------------------------
+GIT_USER_NAME=Agent Ubuntu
+GIT_USER_EMAIL=agent@ubuntu.local
+GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GITLAB_TOKEN=glpat-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# -----------------------------------------------------------
+# 5. GENERAL
+# -----------------------------------------------------------
+TZ=America/Sao_Paulo
+NODE_ENV=production</code></pre>
+    </div>
+</div>
+
+<hr>
+
+<h2 id="7-entrypoint">7. Detalhamento - entrypoint.sh</h2>
+
+<p>Script de inicialização executado sempre que o container sobe. Responsabilidades:</p>
+<ol>
+    <li>Garantir que o diretório <code>/var/run/sshd</code> existe</li>
+    <li>Gerar chaves de host SSH automaticamente (se não existirem)</li>
+    <li>Iniciar o servidor SSH em background</li>
+    <li>Manter o container vivo com <code>tail -f /dev/null</code></li>
+</ol>
+
+<div class="file-block">
+    <div class="file-header">
+        <span>entrypoint.sh</span>
+        <span class="badge badge-green">Produção</span>
+    </div>
+    <div class="file-content">
+        <pre><code>#!/bin/bash
+set -e
+
+if [ ! -d /var/run/sshd ]; then
+    mkdir -p /var/run/sshd
+fi
+
+if [ ! -f /etc/ssh/ssh_host_rsa_key ]; then
+    ssh-keygen -A
+fi
+
+echo "[AGENT-UBUNTU] Iniciando SSH na porta 9922..."
+/usr/sbin/sshd -D &
+
+echo "[AGENT-UBUNTU] Container iniciado com sucesso!"
+echo "[AGENT-UBUNTU] SSH disponível na porta 9922"
+echo "[AGENT-UBUNTU] Diretório de agentes: /opt/agents"
+echo "[AGENT-UBUNTU] Usuário: agent (senha padrão: agent123)"
+echo "[AGENT-UBUNTU] Use 'docker exec -it &lt;container&gt; bash' para acesso local"
+
+tail -f /dev/null</code></pre>
+    </div>
+</div>
+
+<hr>
+
+<h2 id="8-portas">8. Portas e Rede</h2>
+
+<h3>8.1. Portas configuradas</h3>
+<table>
+    <tr><th>Porta</th><th>Protocolo</th><th>Serviço</th><th>Nota</th></tr>
+    <tr><td>9922</td><td>TCP</td><td>SSH</td><td>Evita conflito com a porta 22 padrão do host</td></tr>
+    <tr><td>9090</td><td>TCP</td><td>OpenCode Copilot / API</td><td>Evita conflito com portas 3000, 8080, 5000</td></tr>
+    <tr><td>9091</td><td>TCP</td><td>Hermes / Serviços auxiliares</td><td>Porta adjacente para serviços complementares</td></tr>
+</table>
+
+<h3>8.2. Rede dedicada</h3>
+<ul>
+    <li><strong>Driver:</strong> <code>bridge</code></li>
+    <li><strong>Subnet:</strong> <code>172.28.5.0/24</code></li>
+    <li><strong>Gateway:</strong> <code>172.28.5.1</code></li>
+    <li><strong>IP do container:</strong> Atribuído dinamicamente dentro da subnet (ex: <code>172.28.5.2</code>)</li>
+</ul>
+
+<div class="success">
+    <strong>Vantagem:</strong> A subnet <code>172.28.5.0/24</code> foi escolhida para evitar colisão com as redes padrão do Docker (<code>172.17.0.0/16</code>, <code>172.18.0.0/16</code>, <code>172.19.0.0/16</code>, etc.) e com redes corporativas comuns.
+</div>
+
+<hr>
+
+<h2 id="9-volumes">9. Volumes Persistentes</h2>
+
+<p>Três volumes <strong>external</strong> foram definidos. Serão <strong>destacáveis</strong> (independentes do ciclo de vida do container) e devem ser criados manualmente antes do primeiro uso.</p>
+
+<table>
+    <tr><th>Volume (Docker)</th><th>Destino no Container</th><th>Conteúdo</th></tr>
+    <tr><td><code>git_agent_data</code></td><td><code>/opt/agents</code></td><td>Repositórios Git, scripts, projetos dos agentes</td></tr>
+    <tr><td><code>git_agent_ssh</code></td><td><code>/home/agent/.ssh</code></td><td>Chaves SSH privadas/públicas, authorized_keys</td></tr>
+    <tr><td><code>git_agent_logs</code></td><td><code>/var/log</code></td><td>Logs do sistema, SSH, e aplicações</td></tr>
+</table>
+
+<div class="warning">
+    <strong>Comando obrigatório antes do primeiro uso:</strong><br>
+    <code>docker volume create git_agent_data</code><br>
+    <code>docker volume create git_agent_ssh</code><br>
+    <code>docker volume create git_agent_logs</code>
+</div>
+
+<hr>
+
+<h2 id="10-chaves">10. Chaves de API e Segredos</h2>
+
+<p>As chaves de API são passadas exclusivamente via <strong>variáveis de ambiente</strong> definidas no arquivo <code>.env</code>. Nunca são escritas no código-fonte ou na imagem Docker.</p>
+
+<h3>10.1. Fluxo de segurança</h3>
+<pre>
+┌─────────────┐     ┌──────────────┐     ┌─────────────────┐
+│  .env file  │────▶│ docker-compose│────▶│  Container ENV  │
+│  (local)    │     │  (env vars)   │     │  (runtime only) │
+└─────────────┘     └──────────────┘     └─────────────────┘
+</pre>
+
+<h3>10.2. Lista de segredos suportados</h3>
+<ul>
+    <li><code>OPENAI_API_KEY</code> - Para modelos GPT-4, GPT-3.5, etc.</li>
+    <li><code>ANTHROPIC_API_KEY</code> - Para modelos Claude (Sonnet, Opus, Haiku)</li>
+    <li><code>GEMINI_API_KEY</code> - Para modelos Google Gemini</li>
+    <li><code>OLLAMA_BASE_URL</code> - Para LLMs locais via Ollama (ex: Llama, Mistral)</li>
+    <li><code>OPENCODE_TOKEN</code> - Token de autenticação do OpenCode Copilot</li>
+    <li><code>HERMES_API_KEY</code> / <code>HERMES_API_URL</code> - Credenciais do Hermes</li>
+    <li><code>GITHUB_TOKEN</code> / <code>GITLAB_TOKEN</code> - Acesso a repositórios via API</li>
+</ul>
+
+<h3>10.3. Configuração dos agentes (sem segredos)</h3>
+<ul>
+    <li><code>AGENT_WORKSPACE</code> - Diretório de trabalho padrão (default: <code>/opt/agents</code>)</li>
+    <li><code>HERMES_WORKSPACE</code> - Diretório de trabalho do Hermes (default: <code>/opt/agents</code>)</li>
+    <li><code>HERMES_MODEL</code> - Modelo LLM para o Hermes (default: <code>claude</code>)</li>
+    <li><code>OPENCODE_WORKSPACE</code> - Diretório de trabalho do OpenCode (default: <code>/opt/agents</code>)</li>
+    <li><code>OPENCODE_MODEL</code> - Modelo LLM para o OpenCode (default: <code>gpt-4</code>)</li>
+    <li><code>OPENCODE_AUTO_COMMIT</code> - Auto-commit ativado (default: <code>true</code>)</li>
+</ul>
+
+<div class="warning">
+    <strong>Próximo passo recomendado:</strong> Criar um arquivo <code>.gitignore</code> contendo apenas <code>.env</code> para evitar que segredos sejam commitados acidentalmente.
+</div>
+
+<hr>
+
+<h2 id="11-instalacao">11. Guia de Instalação</h2>
+
+<h3>Passo 1: Clonar/Copiar os arquivos</h3>
+<pre><code>mkdir git-agent-ubuntu && cd git-agent-ubuntu</code></pre>
+
+<h3>Passo 2: Criar os volumes Docker</h3>
+<pre><code>docker volume create git_agent_data
+docker volume create git_agent_ssh
+docker volume create git_agent_logs</code></pre>
+
+<h3>Passo 3: Configurar o .env</h3>
+<pre><code>cp .env.example .env
+nano .env  # Preencha suas chaves de API reais</code></pre>
+
+<h3>Passo 4: Build e subir o container</h3>
+<p><strong>Via script (recomendado):</strong></p>
+<pre><code># Windows CMD/PowerShell:
+start-docker.bat
+
+# Git Bash (MSYS2):
+./start-docker.sh</code></pre>
+
+<p><strong>Via comando manual:</strong></p>
+<pre><code>docker compose up -d --build</code></pre>
+
+<h3>Passo 5: Verificar status</h3>
+<pre><code>docker compose ps
+docker compose logs -f</code></pre>
+
+<hr>
+
+<h2 id="12-uso">12. Guia de Uso</h2>
+
+<h3>12.1. Menu interativo (recomendado)</h3>
+<pre><code># Windows CMD/PowerShell:
+agent.bat
+
+# Git Bash (MSYS2):
+./agent.sh</code></pre>
+
+<h3>12.2. Acesso SSH remoto</h3>
+<pre><code>ssh agent@&lt;IP_DO_HOST&gt; -p 9922
+# senha: agent123 (ou a definida no .env)</code></pre>
+
+<h3>12.3. Acesso local (docker exec)</h3>
+<pre><code>docker exec -it git-agent-ubuntu bash</code></pre>
+
+<h3>12.4. Monitor Web (painel visual)</h3>
+<p>O container possui um <strong>monitor web embutido</strong> que mostra status em tempo real: recursos, serviços, versões e configurações.</p>
+<pre><code># Acessar pelo navegador:
+http://localhost:41233
+
+# Ou pelo menu interativo:
+agent.bat  # Opcao [3]
+./agent.sh # Opcao [3]</code></pre>
+
+<h3>12.5. ZeroTier One (VPN P2P)</h3>
+<p>O ZeroTier One é iniciado <strong>automaticamente</strong> junto com o container. Ele permite acessar o container de qualquer lugar do mundo como se estivesse na mesma rede local.</p>
+
+<h4>Configuração:</h4>
+<ol>
+    <li>Crie uma rede gratuita em <a href="https://my.zerotier.com">https://my.zerotier.com</a></li>
+    <li>Copie o <strong>Network ID</strong> (ex: <code>af415e486d47c9e2</code>)</li>
+    <li>Cole no <code>.env</code>:
+        <pre><code>ZEROTIER_NETWORK_ID=af415e486d47c9e2</code></pre>
+    </li>
+    <li>Recreate o container:
+        <pre><code>docker compose down
+docker compose up -d --build</code></pre>
+    </li>
+    <li>No painel ZeroTier, autorize o novo dispositivo</li>
+</ol>
+
+<h4>Verificar status dentro do container:</h4>
+<pre><code>docker exec -it git-agent-ubuntu bash
+zerotier-cli status
+zerotier-cli listnetworks</code></pre>
+
+<h4>Conectar manualmente (se não auto-conectou):</h4>
+<pre><code>zerotier-cli join &lt;NETWORK_ID&gt;</code></pre>
+
+<h3>12.5. Instalar OpenCode Copilot dentro do container</h3>
+<pre><code>docker exec -it git-agent-ubuntu bash
+# Dentro do container:
+npm install -g @opencode/copilot  # (comando exemplo, ajustar conforme docs)
+</code></pre>
+
+<h3>12.5. Instalar Hermes dentro do container</h3>
+<pre><code>pip install hermes  # (comando exemplo, ajustar conforme docs)
+</code></pre>
+
+<h3>12.6. Configurar Git global</h3>
+<pre><code>git config --global user.name "$GIT_USER_NAME"
+git config --global user.email "$GIT_USER_EMAIL"
+</code></pre>
+
+<h3>12.7. Parar e remover</h3>
+<pre><code>docker compose down           # Para e remove o container
+docker compose down -v        # ⚠️ CUIDADO: remove volumes também (não use com external)
+</code></pre>
+
+<h3>12.8. Erro "Host key verification failed" (SSH)</h3>
+<div class="warning">
+    <strong>Problema:</strong> Quando o container é recriado (ex: <code>docker compose up -d --build</code>), o SSH gera novas chaves de host. O cliente SSH guarda a chave antiga no <code>known_hosts</code> e bloqueia a conexão com a mensagem <code>WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</code>.
+    <br><br>
+    <strong>Solução:</strong> Os scripts <code>agent.sh</code> e <code>agent.bat</code> limpam automaticamente a chave antiga antes de conectar. Se ainda falhar, rode manualmente:
+    <pre><code>ssh-keygen -R [localhost]:9922</code></pre>
+</div>
+
+<h3>12.9. Nota sobre Git Bash (MSYS2)</h3>
+<div class="warning">
+    <strong>Importante:</strong> Os arquivos <code>.bat</code> NÃO funcionam corretamente no Git Bash (MSYS2). O comando <code>exit</code> no <code>.bat</code> fecha o terminal do Git Bash inteiro.
+    <br><br>
+    <strong>Solução:</strong> Use os scripts <code>.sh</code> feitos especificamente para o Git Bash:
+    <ul>
+        <li><code>./start-docker.sh</code> - Inicializador automático</li>
+        <li><code>./agent.sh</code> - Menu interativo</li>
+    </ul>
+</div>
+
+<hr>
+
+<h2 id="13-seguranca">13. Notas de Segurança</h2>
+
+<ul>
+    <li><strong>Mudar a senha padrão:</strong> Altere <code>SSH_PASSWORD</code> no <code>.env</code> antes de expor o container à internet.</li>
+    <li><strong>Desabilitar senha e usar chave SSH:</strong> Copie sua chave pública para <code>/home/agent/.ssh/authorized_keys</code> e desabilite <code>PasswordAuthentication</code> no <code>/etc/ssh/sshd_config</code>.</li>
+    <li><strong>Firewall:</strong> Restrinja o acesso à porta 9922 apenas para IPs confiáveis (ex: <code>iptables</code> ou firewall do host).</li>
+    <li><strong>Atualizações:</strong> Periodicamente reconstrua a imagem para obter patches de segurança do Ubuntu.
+        <pre><code>docker compose down
+docker compose build --no-cache
+docker compose up -d</code></pre>
+    </li>
+    <li><strong>Segredos:</strong> Nunca commit o arquivo <code>.env</code>. Use <code>.gitignore</code>.</li>
+</ul>
+
+<hr>
+
+<h2 id="14-historico">14. Histórico de Alterações</h2>
+
+<table>
+    <tr><th>Versão</th><th>Data</th><th>Alteração</th><th>Autor</th></tr>
+    <tr><td>1.0</td><td>2026-06-11</td><td>Criação inicial: Dockerfile, docker-compose.yml, entrypoint.sh, .env.example, memorydoc.html</td><td>OpenCode</td></tr>
+    <tr><td>1.1</td><td>2026-06-11</td><td>Adicionados scripts .bat e .sh, corrigido suporte a Git Bash (MSYS2), adicionado .gitignore</td><td>OpenCode</td></tr>
+    <tr><td>1.2</td><td>2026-06-11</td><td>Node.js 24 via NodeSource, ZeroTier One auto-start, VOLUME_MAX_SIZE, recursos 4GB/4 cores</td><td>OpenCode</td></tr>
+    <tr><td>1.3</td><td>2026-06-11</td><td>Corrigido erro SSH "Host key verification failed", scripts limpam known_hosts automaticamente</td><td>OpenCode</td></tr>
+    <tr><td>1.4</td><td>2026-06-11</td><td>Adicionados Hermes (Nous Research) e OpenCode (opencode-ai) ao Dockerfile</td><td>OpenCode</td></tr>
+    <tr><td>1.5</td><td>2026-06-11</td><td>Adicionadas variáveis de configuração dos agentes (workspace, model, auto-commit) no .env e docker-compose</td><td>OpenCode</td></tr>
+    <tr><td>1.6</td><td>2026-06-11</td><td>Atualizados scripts start-docker e agent com suporte ao Monitor Web (porta 41233), recursos 4GB/4 cores</td><td>OpenCode</td></tr>
+</table>
+
+<hr>
+
+<p style="text-align:center; color:#8b949e; margin-top:2rem;">
+    <em>Documentação gerada automaticamente. Última atualização: 11/06/2026.</em><br>
+    <em>Para dúvidas ou melhorias, consulte o .env.example ou o docker-compose.yml.</em>
+</p>
+
+</div>
+</body>
+</html>
